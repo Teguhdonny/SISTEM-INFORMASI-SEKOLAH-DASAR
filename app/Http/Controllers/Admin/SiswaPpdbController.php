@@ -66,6 +66,11 @@ class SiswaPpdbController extends Controller
         return view('pages.admin.ppdb.create', compact('tahunAjaranAktif'));
     }
 
+    public function show(string $siswaPpdb): RedirectResponse
+    {
+        return redirect()->route('admin.ppdb.index');
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([

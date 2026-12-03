@@ -220,11 +220,11 @@ Route::get('/admin/pendaftaran-pindahan/{pendaftaranPindahan}/dokumen/{document}
 Route::get('/admin/pendaftaran-pindahan/{pendaftaranPindahan}/dokumen/{document}/preview', [PendaftaranPindahanController::class, 'previewDocument'])->middleware(['auth', 'admin'])->name('admin.pendaftaran-pindahan.document.preview');
 Route::get('/admin/jadwal-registrasi', [RegistrationPeriodController::class, 'edit'])->middleware(['auth', 'admin'])->name('admin.registration-period.edit');
 Route::put('/admin/jadwal-registrasi', [RegistrationPeriodController::class, 'update'])->middleware(['auth', 'admin'])->name('admin.registration-period.update');
-Route::resource('/admin/data-ppdb', SiswaPpdbController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy'])->parameters(['data-ppdb' => 'siswaPpdb'])->names('admin.ppdb')->middleware(['auth', 'admin']);
 Route::get('/admin/data-ppdb/export/excel', [StudentDataTransferController::class, 'ppdbExcel'])->middleware(['auth', 'admin'])->name('admin.ppdb.export.xlsx');
 Route::get('/admin/data-ppdb/export/pdf', [StudentDataTransferController::class, 'ppdbPdf'])->middleware(['auth', 'admin'])->name('admin.ppdb.export.pdf');
 Route::get('/admin/data-ppdb/template-excel', [StudentDataTransferController::class, 'ppdbTemplate'])->middleware(['auth', 'admin'])->name('admin.ppdb.template.xlsx');
 Route::post('/admin/data-ppdb/import-excel', [StudentDataTransferController::class, 'importPpdb'])->middleware(['auth', 'admin'])->name('admin.ppdb.import.xlsx');
+Route::resource('/admin/data-ppdb', SiswaPpdbController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])->parameters(['data-ppdb' => 'siswaPpdb'])->names('admin.ppdb')->middleware(['auth', 'admin']);
 
 Route::resource('/admin/galeri', GaleriController::class)
     ->only(['index', 'store', 'update', 'destroy'])
