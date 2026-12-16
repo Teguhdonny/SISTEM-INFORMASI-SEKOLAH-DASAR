@@ -10,14 +10,14 @@ return new class extends Migration
      * Run the migrations.
      */
     public function up()
-{
-    Schema::create('visi_misi', function (Blueprint $table) {
-        $table->id();
-        $table->enum('kategori', ['Visi', 'Misi', 'Nilai']);
-        $table->text('deskripsi');
-        $table->timestamps();
-    });
-}
+    {
+        Schema::create('visi_misi', function (Blueprint $table) {
+            $table->id();
+            $table->enum('kategori', ['Visi', 'Misi', 'Nilai']);
+            $table->text('deskripsi');
+            $table->timestamps();
+        });
+    }
 
     /**
      * Reverse the migrations.

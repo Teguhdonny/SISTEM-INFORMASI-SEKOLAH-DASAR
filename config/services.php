@@ -41,4 +41,45 @@ return [
         'enabled' => env('FONNTE_ENABLED', true),
     ],
 
+    'registration' => [
+        'aes_key' => env('AES_KEY_B64', env('aes.key')),
+        'hmac_key' => env('HMAC_KEY_B64', env('hmac.key')),
+    ],
+
+    'supabase' => [
+        'url' => env('SUPABASE_URL'),
+        'service_key' => env('SUPABASE_SERVICE_ROLE_KEY'),
+        'bucket' => env('SUPABASE_REGISTRATION_BUCKET', 'dokumen-registrasi'),
+    ],
+
+    'google_maps' => [
+        'key' => env('GOOGLE_MAPS_API_KEY'),
+    ],
+
+    'firebase' => [
+        'project_id' => env('FIREBASE_PROJECT_ID'),
+    ],
+
+    'openai' => [
+        'key' => env('OPENAI_API_KEY'),
+        'model' => env('OPENAI_MODEL', 'gpt-4o-mini'),
+        'url' => env('OPENAI_API_URL', 'https://api.openai.com/v1/responses'),
+    ],
+
+    'ai' => [
+        'provider' => env('AI_PROVIDER', 'openai'),
+    ],
+
+    'relayrouter' => [
+        'key' => env('RELAYROUTER_API_KEY'),
+        'model' => env('AI_MODEL', 'gemini-3.5-flash'),
+        'url' => env('AI_API_URL'),
+    ],
+
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'url' => env('GEMINI_API_URL', 'https://generativelanguage.googleapis.com/v1beta/models'),
+    ],
+
 ];

@@ -17,6 +17,6 @@ class Galeri extends Model
         'judul',
         'kategori',
         'foto',
-        'deskripsi'
+        'deskripsi',
     ];
 }

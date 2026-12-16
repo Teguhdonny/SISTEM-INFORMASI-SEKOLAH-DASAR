@@ -19,6 +19,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\JadwalPelajaranController;
 use App\Http\Controllers\PendaftaranPindahanWebController;
 use App\Http\Controllers\PendaftaranWebController;
+use App\Http\Controllers\SchoolChatbotController;
 use App\Models\Berita;
 use App\Models\Ekstrakurikuler;
 use App\Models\Guru;
@@ -45,8 +46,22 @@ Route::get('/', function () {
     return view('pages.public.home', compact('beritaAktif'));
 })->name('home');
 
+Route::redirect('/berita', '/#berita');
+Route::redirect('/program', '/program-sekolah');
+Route::redirect('/ppdb/pdf', '/informasi-ppdb/pdf');
+
 Route::get('/profil', function () {
     $profilSekolah = ProfilSekolah::query()->first();
+    $namaSekolah = $profilSekolah?->nama_sekolah ?? 'SDN Pojok 2 Kota Kediri';
+    $alamatSekolah = $profilSekolah?->alamat ?? 'Jalan Mastrip Nomor 59, Kota Kediri, 64115, Jawa Timur';
+    $lokasiSekolah = $namaSekolah.', '.$alamatSekolah;
+    $googleMapsEmbedUrl = config('services.google_maps.key')
+        ? 'https://www.google.com/maps/embed/v1/place?'.http_build_query([
+            'key' => config('services.google_maps.key'),
+            'q' => $lokasiSekolah,
+        ])
+        : null;
+    $googleMapsDirectionsUrl = 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($lokasiSekolah);
     $jumlahGuru = Guru::query()->count();
     $jumlahSiswa = SiswaPpdb::query()->where('dicatat_admin', true)->count();
     $visi = VisiMisi::query()->where('kategori', 'Visi')->value('deskripsi')
@@ -62,8 +77,20 @@ Route::get('/profil', function () {
         ]);
     }
 
-    return view('pages.public.profil', compact('profilSekolah', 'visi', 'misi', 'jumlahGuru', 'jumlahSiswa'));
+    return view('pages.public.profil', compact(
+        'profilSekolah',
+        'visi',
+        'misi',
+        'jumlahGuru',
+        'jumlahSiswa',
+        'googleMapsEmbedUrl',
+        'googleMapsDirectionsUrl',
+    ));
 })->name('profil.public.index');
+
+Route::post('/chatbot/message', SchoolChatbotController::class)
+    ->middleware('throttle:10,1')
+    ->name('chatbot.message');
 
 Route::get('/visi-misi', function () {
     $profilSekolah = ProfilSekolah::query()->first();
@@ -142,6 +169,7 @@ Route::get('/informasi-ppdb/pdf', [PendaftaranWebController::class, 'publicPpdbP
 
 // Halaman Registrasi Daftar Ulang (PPDB Publik - Tanpa Login)
 Route::get('/registrasi-daftar-ulang', [PendaftaranWebController::class, 'create'])->name('registrasi.public.create');
+Route::get('/registrasi-daftar-ulang/cari-siswa', [PendaftaranWebController::class, 'lookupStudent'])->name('registrasi.public.lookup');
 Route::post('/registrasi-daftar-ulang', [PendaftaranWebController::class, 'store'])->name('registrasi.public.store');
 Route::get('/pendaftaran-pindahan', [PendaftaranPindahanWebController::class, 'create'])->name('pendaftaran-pindahan.public.create');
 Route::post('/pendaftaran-pindahan', [PendaftaranPindahanWebController::class, 'store'])->name('pendaftaran-pindahan.public.store');
@@ -182,6 +210,7 @@ Route::resource('/admin/berita', BeritaController::class)->only(['index', 'store
 Route::get('/admin/pendaftaran', [PendaftaranWebController::class, 'adminIndex'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.index');
 Route::get('/admin/pendaftaran/export/excel', [StudentDataTransferController::class, 'daftarUlangExcel'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.export.xlsx');
 Route::get('/admin/pendaftaran/export/pdf', [StudentDataTransferController::class, 'daftarUlangPdf'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.export.pdf');
+Route::get('/admin/pendaftaran/{daftarUlang}/dokumen/{jenis}', [PendaftaranWebController::class, 'document'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.document');
 Route::get('/admin/pendaftaran/template-excel', [StudentDataTransferController::class, 'daftarUlangTemplate'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.template.xlsx');
 Route::post('/admin/pendaftaran/import-excel', [StudentDataTransferController::class, 'importDaftarUlang'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.import.xlsx');
 Route::post('/admin/pendaftaran/{id}/status', [PendaftaranWebController::class, 'updateStatus'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.status');
@@ -196,11 +225,11 @@ Route::get('/admin/pendaftaran-pindahan/{pendaftaranPindahan}/dokumen/{document}
 Route::get('/admin/pendaftaran-pindahan/{pendaftaranPindahan}/dokumen/{document}/preview', [PendaftaranPindahanController::class, 'previewDocument'])->middleware(['auth', 'admin'])->name('admin.pendaftaran-pindahan.document.preview');
 Route::get('/admin/jadwal-registrasi', [RegistrationPeriodController::class, 'edit'])->middleware(['auth', 'admin'])->name('admin.registration-period.edit');
 Route::put('/admin/jadwal-registrasi', [RegistrationPeriodController::class, 'update'])->middleware(['auth', 'admin'])->name('admin.registration-period.update');
-Route::resource('/admin/data-ppdb', SiswaPpdbController::class)->only(['index', 'create', 'store', 'edit', 'update', 'destroy'])->parameters(['data-ppdb' => 'siswaPpdb'])->names('admin.ppdb')->middleware(['auth', 'admin']);
 Route::get('/admin/data-ppdb/export/excel', [StudentDataTransferController::class, 'ppdbExcel'])->middleware(['auth', 'admin'])->name('admin.ppdb.export.xlsx');
 Route::get('/admin/data-ppdb/export/pdf', [StudentDataTransferController::class, 'ppdbPdf'])->middleware(['auth', 'admin'])->name('admin.ppdb.export.pdf');
 Route::get('/admin/data-ppdb/template-excel', [StudentDataTransferController::class, 'ppdbTemplate'])->middleware(['auth', 'admin'])->name('admin.ppdb.template.xlsx');
 Route::post('/admin/data-ppdb/import-excel', [StudentDataTransferController::class, 'importPpdb'])->middleware(['auth', 'admin'])->name('admin.ppdb.import.xlsx');
+Route::resource('/admin/data-ppdb', SiswaPpdbController::class)->only(['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'])->parameters(['data-ppdb' => 'siswaPpdb'])->names('admin.ppdb')->middleware(['auth', 'admin']);
 
 Route::resource('/admin/galeri', GaleriController::class)
     ->only(['index', 'store', 'update', 'destroy'])
