@@ -25,6 +25,24 @@ class SiswaPpdb extends Model
         'dicatat_admin',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(function (SiswaPpdb $siswa): void {
+            if (blank($siswa->nisn) || (! $siswa->isDirty('nisn') && filled($siswa->nisn_hash))) {
+                return;
+            }
+
+            $encodedKey = config('services.registration.hmac_key');
+            $key = is_string($encodedKey) ? base64_decode($encodedKey, true) : false;
+
+            if ($key === false || $key === '') {
+                throw new \RuntimeException('Kunci HMAC registrasi belum dikonfigurasi.');
+            }
+
+            $siswa->nisn_hash = hash_hmac('sha256', trim((string) $siswa->nisn), $key);
+        });
+    }
+
     // Relasi One-to-One ke tabel daftar_ulang
     public function daftarUlang(): HasOne
     {

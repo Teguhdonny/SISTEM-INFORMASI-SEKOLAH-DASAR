@@ -1,8 +1,10 @@
 @foreach ($pendaftars as $item)
     @php
         $statusVerifikasi = $item->daftarUlang?->status ?? 'Menunggu Verifikasi';
-        $aktaUrl = $item->daftarUlang?->file_akta ? asset('storage/'.$item->daftarUlang->file_akta) : null;
-        $kkUrl = $item->daftarUlang?->file_kk ? asset('storage/'.$item->daftarUlang->file_kk) : null;
+        $aktaPath = $item->daftarUlang?->file_akta;
+        $kkPath = $item->daftarUlang?->file_kk;
+        $aktaUrl = $aktaPath ? (str_starts_with($aktaPath, 'mobile/') ? route('admin.pendaftaran.document', [$item->daftarUlang->id, 'akta']) : asset('storage/'.$aktaPath)) : null;
+        $kkUrl = $kkPath ? (str_starts_with($kkPath, 'mobile/') ? route('admin.pendaftaran.document', [$item->daftarUlang->id, 'kk']) : asset('storage/'.$kkPath)) : null;
         $aktaType = $item->daftarUlang?->file_akta && str_ends_with(strtolower($item->daftarUlang->file_akta), '.pdf') ? 'pdf' : 'image';
         $kkType = $item->daftarUlang?->file_kk && str_ends_with(strtolower($item->daftarUlang->file_kk), '.pdf') ? 'pdf' : 'image';
     @endphp

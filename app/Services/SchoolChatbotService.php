@@ -36,7 +36,7 @@ class SchoolChatbotService
         }
 
         if (config('services.ai.provider') === 'gemini') {
-            return $this->askGemini($question);
+            return $this->askGemini($question, $history);
         }
 
         $apiKey = config('services.openai.key');
@@ -243,7 +243,7 @@ class SchoolChatbotService
         }
     }
 
-    private function askGemini(string $question): string
+    private function askGemini(string $question, array $history): string
     {
         $apiKey = config('services.gemini.key');
         if (! is_string($apiKey) || trim($apiKey) === '') {
@@ -258,12 +258,18 @@ class SchoolChatbotService
                 ->connectTimeout(5)
                 ->timeout(20)
                 ->post(rtrim(config('services.gemini.url'), '/').'/'.config('services.gemini.model').':generateContent', [
-                    'contents' => [[
-                        'role' => 'user',
-                        'parts' => [[
-                            'text' => $this->instructions()."\n\nDATA RESMI SEKOLAH:\n".$this->schoolContext()."\n\nPERTANYAAN PENGUNJUNG:\n".$question,
+                    'contents' => array_merge(
+                        array_map(fn (array $message): array => [
+                            'role' => $message['role'] === 'assistant' ? 'model' : 'user',
+                            'parts' => [['text' => $message['content']]],
+                        ], $history),
+                        [[
+                            'role' => 'user',
+                            'parts' => [[
+                                'text' => $this->instructions()."\n\nDATA RESMI SEKOLAH:\n".$this->schoolContext()."\n\nPERTANYAAN PENGUNJUNG:\n".$question,
+                            ]],
                         ]],
-                    ]],
+                    ),
                     'generationConfig' => [
                         'maxOutputTokens' => 350,
                     ],
@@ -310,6 +316,10 @@ class SchoolChatbotService
 
     private function geminiFailureMessage(RequestException $exception): string
     {
+        if ($exception->response->status() === 404) {
+            return 'Model Gemini tidak tersedia. Periksa nama model pada konfigurasi GEMINI_MODEL.';
+        }
+
         if ($exception->response->status() === 401 || $exception->response->status() === 403) {
             return 'Gemini API key tidak valid atau belum memiliki akses. Periksa GEMINI_API_KEY.';
         }

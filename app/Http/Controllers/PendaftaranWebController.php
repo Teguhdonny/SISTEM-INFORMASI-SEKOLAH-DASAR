@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DaftarUlang;
 use App\Models\RegistrationPeriod;
 use App\Models\SiswaPpdb;
 use App\Models\User;
@@ -10,6 +11,7 @@ use App\Services\FonnteWhatsAppService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +19,40 @@ use Illuminate\View\View;
 
 class PendaftaranWebController extends Controller
 {
+    public function document(int $daftarUlang, string $jenis): RedirectResponse
+    {
+        abort_unless(in_array($jenis, ['akta', 'kk'], true), 404);
+
+        $registration = DaftarUlang::query()->findOrFail($daftarUlang);
+        $path = $jenis === 'akta' ? $registration->file_akta : $registration->file_kk;
+        abort_if(! is_string($path) || $path === '', 404);
+
+        if (! str_starts_with($path, 'mobile/')) {
+            return redirect()->away(asset('storage/'.$path));
+        }
+
+        $baseUrl = rtrim((string) config('services.supabase.url'), '/');
+        $serviceKey = (string) config('services.supabase.service_key');
+        $bucket = (string) config('services.supabase.bucket');
+        abort_if($baseUrl === '' || $serviceKey === '' || $bucket === '', 503);
+
+        $encodedPath = implode('/', array_map('rawurlencode', explode('/', $path)));
+        $supabaseRequest = Http::connectTimeout(5)
+            ->timeout(15)
+            ->withHeaders(['apikey' => $serviceKey]);
+        if (str_starts_with($serviceKey, 'eyJ')) {
+            $supabaseRequest = $supabaseRequest->withToken($serviceKey);
+        }
+        $response = $supabaseRequest->post("{$baseUrl}/storage/v1/object/sign/".rawurlencode($bucket)."/{$encodedPath}", ['expiresIn' => 300]);
+
+        abort_unless($response->successful(), 502);
+
+        $signedUrl = $response->json('signedURL');
+        abort_unless(is_string($signedUrl) && $signedUrl !== '', 502);
+
+        return redirect()->away(str_starts_with($signedUrl, 'http') ? $signedUrl : $baseUrl.'/storage/v1'.$signedUrl);
+    }
+
     public function create(): View
     {
         $registrationPeriod = RegistrationPeriod::query()->first();
@@ -44,13 +80,14 @@ class PendaftaranWebController extends Controller
             return response()->json(['message' => 'NISN belum terdaftar sebagai siswa yang diterima.'], 404);
         }
 
-        $statusPendaftaran = $siswa->daftarUlang?->status;
+        $statusPendaftaran = $siswa->daftarUlang?->status ?? ($siswa->daftarUlang === null ? null : 'Menunggu Verifikasi');
 
         return response()->json([
             'nama_siswa' => $siswa->nama_siswa,
+            'boleh_daftar_ulang' => $siswa->daftarUlang === null || $siswa->daftarUlang->status === 'Ditolak',
             'message' => match ($statusPendaftaran) {
                 'Ditolak' => 'Pengajuan sebelumnya ditolak. Anda dapat mengirim ulang formulir selama masa pendaftaran masih dibuka.',
-                'Perlu Perbaikan' => 'Berkas perlu diperbaiki. Silakan perbarui data dan kirim ulang formulir selama masa pendaftaran masih dibuka.',
+                'Perlu Perbaikan' => 'Pengajuan masih berstatus Perlu Perbaikan. Pengajuan ulang hanya tersedia jika status sebelumnya Ditolak.',
                 'Diterima' => 'Pendaftaran siswa ini sudah diterima.',
                 'Menunggu Verifikasi' => 'Pendaftaran siswa ini masih menunggu verifikasi.',
                 default => 'Nama siswa berhasil ditemukan.',
@@ -118,7 +155,7 @@ class PendaftaranWebController extends Controller
         }
 
         $daftarUlangLama = $siswa->daftarUlang;
-        if ($daftarUlangLama && ! in_array($daftarUlangLama->status, ['Perlu Perbaikan', 'Ditolak'], true)) {
+        if ($daftarUlangLama && $daftarUlangLama->status !== 'Ditolak') {
             return back()
                 ->withErrors(['nisn' => 'Siswa sudah melakukan daftar ulang dan pengajuan tidak dapat dikirim kembali saat ini.'])
                 ->with('registration_notice', 'Pendaftaran gagal dikirim karena siswa sudah melakukan daftar ulang dan statusnya masih diproses. Silakan tunggu verifikasi admin.')

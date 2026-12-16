@@ -46,6 +46,10 @@ Route::get('/', function () {
     return view('pages.public.home', compact('beritaAktif'));
 })->name('home');
 
+Route::redirect('/berita', '/#berita');
+Route::redirect('/program', '/program-sekolah');
+Route::redirect('/ppdb/pdf', '/informasi-ppdb/pdf');
+
 Route::get('/profil', function () {
     $profilSekolah = ProfilSekolah::query()->first();
     $namaSekolah = $profilSekolah?->nama_sekolah ?? 'SDN Pojok 2 Kota Kediri';
@@ -206,6 +210,7 @@ Route::resource('/admin/berita', BeritaController::class)->only(['index', 'store
 Route::get('/admin/pendaftaran', [PendaftaranWebController::class, 'adminIndex'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.index');
 Route::get('/admin/pendaftaran/export/excel', [StudentDataTransferController::class, 'daftarUlangExcel'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.export.xlsx');
 Route::get('/admin/pendaftaran/export/pdf', [StudentDataTransferController::class, 'daftarUlangPdf'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.export.pdf');
+Route::get('/admin/pendaftaran/{daftarUlang}/dokumen/{jenis}', [PendaftaranWebController::class, 'document'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.document');
 Route::get('/admin/pendaftaran/template-excel', [StudentDataTransferController::class, 'daftarUlangTemplate'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.template.xlsx');
 Route::post('/admin/pendaftaran/import-excel', [StudentDataTransferController::class, 'importDaftarUlang'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.import.xlsx');
 Route::post('/admin/pendaftaran/{id}/status', [PendaftaranWebController::class, 'updateStatus'])->middleware(['auth', 'admin'])->name('admin.pendaftaran.status');
